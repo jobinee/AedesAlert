@@ -1,0 +1,66 @@
+package ph.aedesalert;
+
+import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import com.sun.net.httpserver.HttpServer;
+
+import ph.aedesalert.analytics.OutbreakAnalyzer;
+import ph.aedesalert.analytics.StatisticalClassifier;
+import ph.aedesalert.core.Config;
+import ph.aedesalert.core.JsonStore;
+import ph.aedesalert.core.Router;
+import ph.aedesalert.intervention.*;
+import ph.aedesalert.model.*;
+import ph.aedesalert.service.*;
+import ph.aedesalert.web.Api;
+
+/** Wires the modules together and starts the web server. Run from the project folder. */
+public final class App {
+    public static void main(String[] args) throws Exception {
+        Config config = new Config(Path.of(args.length > 0 ? args[0] : "config.properties"));
+        Path data = Path.of(config.get("data.dir", "data"));
+        Files.createDirectories(data);
+
+        Settings settings = new Settings(data.resolve("settings.properties"));
+        RecordService records = new RecordService(data.resolve("dengue_records.csv"), data.resolve("localities.csv"));
+        WeatherService weather = new WeatherService(config.get("weather.api.url", "https://api.open-meteo.com/v1/forecast"), settings);
+        OutbreakAnalyzer analyzer = new OutbreakAnalyzer(new StatisticalClassifier(settings));
+
+        AuthProvider provider = config.get("auth.provider", "api").equals("local")
+                ? new LocalAuthProvider(config.get("auth.local.users", "bhw:bhw123:Demo Health Worker"))
+                : new ApiAuthProvider(config.get("auth.api.url", "https://dummyjson.com/auth/login"));
+        Set<String> allowed = new LinkedHashSet<>(Arrays.stream(config.get("auth.allowed", "").split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList());
+        AuthService auth = new AuthService(provider, allowed, Duration.ofMinutes(config.getInt("session.minutes", 120)));
+
+        List<AlertRule> rules = List.of(new StatusChangeRule(), new RisingTrendRule(), new WeatherRiskRule());
+        AlertService alerts = new AlertService(new JsonStore<>(data.resolve("alerts.json"), Alert::fromMap, Alert::id), records, analyzer, weather, rules);
+        CommunityService community = new CommunityService(
+                new JsonStore<>(data.resolve("community_reports.json"), CommunityReport::fromMap, CommunityReport::getId),
+                new JsonStore<>(data.resolve("advisories.json"), Advisory::fromMap, Advisory::id));
+        ScenarioSimulator simulator = new ScenarioSimulator(List.of(new CleanUpDrive(), new Larviciding(), new HotspotFogging(), new OvitrapProgram(), new HouseScreening()));
+        JsonStore<SavedScenario> scenarios = new JsonStore<>(data.resolve("scenarios.json"), SavedScenario::fromMap, SavedScenario::id);
+
+        Router router = new Router(Path.of(config.get("web.dir", "web")));
+        new Api(auth, records, analyzer, weather, alerts, community, simulator, settings, scenarios).register(router);
+
+        // Re-check every area on a timer so weather and status alerts appear without anyone pressing a button.
+        var timer = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "alert-check"); t.setDaemon(true); return t; });
+        timer.scheduleWithFixedDelay(alerts::evaluateAll, 10, 30 * 60, TimeUnit.SECONDS);
+
+        int port = config.getInt("server.port", 8080);
+        HttpServer server = HttpServer.create(new InetSocketAddress(config.get("server.host", "127.0.0.1"), port), 0);
+        server.createContext("/", router);
+        server.setExecutor(Executors.newFixedThreadPool(8));
+        server.start();
+        System.out.println("AedesAlert is running at http://localhost:" + port + "  (login source: " + config.get("auth.provider", "api") + ")");
+    }
+}
