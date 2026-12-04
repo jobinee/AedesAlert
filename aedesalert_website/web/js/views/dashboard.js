@@ -10,11 +10,17 @@ const LEDE = {
 };
 const RISK = { LOW: ['normal', 'Low', '\u25CF'], MODERATE: ['alert', 'Moderate', '\u25B2'], HIGH: ['epidemic', 'High', '\u25C6'] };
 
+// National emergency hotlines, checked against DILG (Unified 911) and the Philippine Red Cross in December 2026.
+const HOTLINES = [
+  ['911', 'Unified 911 Emergency Hotline', 'Police, fire, medical and rescue, nationwide. Free to call.'],
+  ['143', 'Philippine Red Cross', 'Ambulance and emergency medical help, 24/7. Toll-free.'],
+];
+
 export async function render(el) {
   const [d] = await Promise.all([api(`/api/dashboard?locality=${state.locality}`), loadLocalities()]);
   const area = d.locality, latest = d.latest;
   if (!latest) {
-    show(el, html`<div class="empty"><h1>${area.name}</h1><p>No dengue records have been entered for this area yet.</p>${state.user.authorized ? html`<a class="btn primary" href="#/records">Add dengue records</a>` : ''}</div>`);
+    show(el, html`<div class="empty"><h1>${area.name}</h1><p>No dengue records have been entered for this area yet.</p>${state.user.authorized ? html`<a class="btn primary" href="#/records">Add dengue records</a>` : ''}</div>${hotlinesPanel()}`);
     return;
   }
   const s = STATUS[latest.status], t = d.trend;
@@ -66,10 +72,20 @@ export async function render(el) {
       </div>
     </div>
 
-    ${/estimate/i.test(d.source) ? html`<div class="notice"><p><strong>About these counts.</strong> Weekly counts shown here are estimates scaled to the Department of Health's published regional totals. Health workers should replace them with official counts from their city or municipal health office using Dengue records, then import.</p></div>` : ''}`);
+    ${/estimate/i.test(d.source) ? html`<div class="notice"><p><strong>About these counts.</strong> Weekly counts shown here are estimates scaled to the Department of Health's published regional totals. Health workers should replace them with official counts from their city or municipal health office using Dengue records, then import.</p></div>` : ''}
+
+    ${hotlinesPanel()}`);
 
   mount($('#case-chart', el), caseChart(d.series));
   $$('.pick', el).forEach((b) => b.addEventListener('click', () => { chooseLocality(b.dataset.id); document.dispatchEvent(new Event('area-changed')); }));
+}
+
+function hotlinesPanel() {
+  return html`<section class="panel hotlines" aria-labelledby="hot-title"><h2 id="hot-title">Emergency hotlines</h2>
+    <ul class="hotline-list">${HOTLINES.map(([num, name, what]) => html`<li><a class="hotline" href="tel:${num}" aria-label="Call ${num}, ${name}">
+      <span class="hotline-num">${num}</span><span class="hotline-text"><strong>${name}</strong><span class="small muted">${what}</span></span></a></li>`)}</ul>
+    <p class="small">Severe stomach pain, vomiting that does not stop, bleeding, or unusual sleepiness are dengue warning signs: go to the nearest hospital right away. <a href="#/prevention">See all warning signs</a>.</p>
+    <p class="small muted" style="margin-bottom:0">Sources: Department of the Interior and Local Government (Unified 911) and Philippine Red Cross, checked December 2026.</p></section>`;
 }
 
 function weatherPanel(w) {
