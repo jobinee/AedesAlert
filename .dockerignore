@@ -1,0 +1,13 @@
+# Files Docker does not need to copy when building the image
+.git
+.gitignore
+**/out/
+**/out-test/
+**/*.class
+**/.vscode/
+**/.idea/
+**/*.log
+**/*.tmp
+aedesalert_website/tools/
+aedesalert_website/data/scenarios.json
+aedesalert_website/data/settings.properties
