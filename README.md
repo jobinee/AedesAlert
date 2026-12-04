@@ -188,14 +188,9 @@ please confirm both once on your own machine.
 
 ## Authors
 
+* Mary Jobine Arago
 * Psalm Jireh Castillo
-* Jobine Arago
 * Lyren Rodriguez
-
-## Version History
-
-* 0.1
-    * Initial release
 
 ## License
 
