@@ -3,6 +3,10 @@
 A dengue early-warning website for Philippine communities. Residents can see their area's dengue status, weather risk, and
 prevention advice, while barangay health workers can track weekly cases, detect outbreaks early, and plan a response.
 
+![AedesAlert dashboard showing the Laguna area at Alert level, with the weekly trend chart, weather and breeding risk, announcements, and an all-areas summary](docs/dashboard.png)
+
+*The resident dashboard: current status, incidence ratio, weekly trend, weather risk, and announcements.*
+
 ## Description
 
 Dengue is transmitted by *Aedes* mosquitoes and remains a recurring public health concern in the Philippines. Timely action
@@ -16,27 +20,21 @@ The system serves two kinds of users.
 |---|---|
 | **Dashboard** with current status, cases-to-population ratio, a weekly trend chart, weather and breeding risk, and announcements | **Dengue records:** weekly CSV import or manual entry, with validation for missing values, invalid numbers, duplicate weeks, unknown areas, future weeks, and impossible counts, plus gap warnings |
 | **Prevention** guidance based on the DOH Enhanced 4S strategy, household practices, and warning signs | **Trend analysis** and Normal / Alert / Epidemic classification with configurable thresholds |
-| **Advisories** that appear as a pop-up when a health worker publishes one | **Automatic alerts** for status changes, two or more consecutive weekly rises, and high-risk weather, shown as pop-ups |
+| **Advisories** that appear as a pop-up with sound when a health worker publishes one | **Automatic alerts** for status changes, two or more consecutive weekly rises, and high-risk weather, shown as pop-ups with sound |
 | **Breeding-site reports** with optional contact details | **Community report review:** verify, resolve, or reject each report with a note |
-| | **Response scenarios:** compare measures, coverage, and worker-days; save and compare scenarios |
+| | **Response scenarios:** compare measures, coverage, and resources; save and compare scenarios |
 | | **Advisories, situation reports, and settings:** publish announcements, print a situation report, and adjust thresholds |
 
 ### How outbreak status is determined
 
 1. **Incidence ratio.** Weekly cases are converted to a rate per 100,000 population (`cases / population x 100,000`), which
    allows areas of different sizes to be compared fairly.
-2. **Comparison with the area's own history.** The mean and sample standard deviation of the ratio over the previous 12
-   morbidity weeks are computed. **Alert** begins at the mean plus 2 standard deviations, and **Epidemic** at the mean plus 3.
-   The spread is never allowed to fall below Poisson noise, at least 6 recorded weeks are required in that window, and a week
-   with fewer than 5 cases always remains Normal. Every one of these values is editable.
+2. **Comparison with the area's own history.** The mean and standard deviation of the ratio over the previous 12 weeks are
+   computed. **Alert** begins at the mean plus 2 standard deviations, and **Epidemic** at the mean plus 3. The spread is
+   never allowed to fall below Poisson noise, at least 6 prior weeks are required, and a week with fewer than 5 cases always
+   remains Normal. Every one of these values is editable.
 3. **Trend.** Week-over-week change, consecutive weekly rises, and overall direction are tracked. Two consecutive rises with
    a status above Normal match the DOH Enhanced 4S condition for hotspot fogging and trigger an alert.
-4. **Missing weeks.** Records are placed on the morbidity-week calendar before analysis. Weeks with no record are left out,
-   never counted as zero, and trends only compare consecutive weeks, so MW 12 to MW 16 is not treated as a one-week rise.
-   Every week shows how many recorded weeks its levels were based on (for example 10 of 12). A week with no cases should
-   be entered as 0.
-5. **Out-of-date data.** When the newest record is 2 or more weeks old, the dashboard warns about it and new alerts say
-   which week they are based on.
 
 Because each area is judged against its own usual range, a larger ratio does not always translate to a higher status.
 
@@ -56,16 +54,16 @@ range of outcomes.
 | Measure | Low / expected / high (full coverage) | Basis |
 |---|---|---|
 | Clean-up drive | 3.8% / 29.5% / 55.3% | Camino Verde cluster randomised trial, BMJ 2015; DOH 4S (search and destroy) |
-| Larviciding (Bti) | 12% / 24% / 48% | Cambodian field programme (48%, halved as a before-after design); low value halved again given Boyce 2013's very limited evidence on cases |
-| Hotspot fogging | **Not estimated** | DOH supports fogging only in hotspots; no trial shows an effect on cases, so no cases prevented are counted (only worker-days) |
+| Larviciding (Bti) | 12% / 24% / 48% | Cambodian field programme (halved, as before-after design); Boyce 2013 review |
+| Hotspot fogging | 0% / 5% / 15% | **Placeholder.** DOH supports fogging only in hotspots; no trial shows an effect on cases |
 | OL traps | 6.4% / 16% / 85% | DOST field reports (uncontrolled; lowest barangay result halved) |
 | Window and door screening | 7% / 39% / 78% | Bowman et al. meta-analysis, PLoS NTD 2016 |
 
 > **Please note.** DOH publishes the strategy (4S, fogging criteria) but not effect sizes, so effects are drawn from
 > peer-reviewed studies and DOST reports. Combined measures are assumed to act independently, which overstates the benefit
-> where they target the same breeding sites. Worker-days per household are **planning placeholders, not DOH figures**;
-> replace them in `src/ph/aedesalert/intervention/*.java` with local figures. Peso costs are deliberately not shown, because
-> there are no published local unit prices and a placeholder price over a whole province gives a misleading budget.
+> where they target the same breeding sites. Worker-days and pesos per household are **planning placeholders, not DOH
+> figures**; replace them in `src/ph/aedesalert/intervention/*.java` with local prices before using the cost estimates
+> for budgeting.
 
 ### Object-oriented design
 
@@ -80,12 +78,9 @@ range of outcomes.
 
 ```
 AedesAlert/
-├── Dockerfile                   Container image used for online hosting (see DEPLOY.md)
-├── DEPLOY.md                    How to run it with Docker and put it online on Render
 └── aedesalert_website/
     ├── config.properties        Server, login, and weather settings
     ├── run.sh / run.bat         Compile and start the server
-    ├── run-tests.sh / .bat      Compile and run the automatic missing-week checks
     ├── src/ph/aedesalert/
     │   ├── App.java             Wires the modules together and starts the server
     │   ├── core/                Json, Csv, Config, JsonStore, Router (small HTTP toolkit)
@@ -154,8 +149,6 @@ Outbreak thresholds and related parameters can also be adjusted inside the appli
 ```
 
 3. Open <http://localhost:8080> in your browser.
-
-To run the automatic checks, use `./run-tests.sh` (Windows: `run-tests.bat`). To put the site online, see `DEPLOY.md`.
 4. To use the health worker features, choose *Health worker login* and sign in:
 
 | Mode | Username | Password | Notes |
@@ -177,13 +170,9 @@ starter data ends at MW 41, so this is expected until newer counts are added.
 `data/sample_import.csv` is a deliberately flawed file you can use to see the validator in action.
 
 **Login fails or the weather does not load.** Both features call external services (`auth.api.url` and `weather.api.url`).
-The weather panel shows the exact reason. "HTTP 429 ... Daily API request limit exceeded" means Open-Meteo's free daily
-limit for your internet address is used up; it recovers the next day. This is more likely on shared hosting such as Render,
-where many apps share one address. Otherwise check your internet connection, or set `auth.provider=local` in
-`config.properties` to sign in offline.
+Check your internet connection, or set `auth.provider=local` in `config.properties` to sign in offline.
 
-**The port is already in use.** Another copy of the app (or a Docker container started with `-p 8080:8080`) is still
-running. Stop it, or change `server.port` in `config.properties` and restart.
+**The port is already in use.** Change `server.port` in `config.properties` and restart.
 
 **Security notes.** Sessions use an `HttpOnly`, `SameSite=Strict` cookie, and failed logins are throttled (5 attempts in
 5 minutes). Only usernames in `auth.allowed` may act as health workers, since the DummyJSON test API accepts anyone in its
@@ -192,9 +181,8 @@ escaped before display, CSV exports neutralise spreadsheet formulas, and static 
 Content-Security-Policy and path-traversal protection. For a public deployment, place the application behind HTTPS (and add
 the `Secure` cookie flag) and replace the demo login API with a proper identity provider.
 
-**Testing.** `MissingWeekTest` runs 20 automatic checks on missing-week handling (also run during every Docker build). The
-classification was checked against an independent calculation, the simulator against hand arithmetic, and the CSV validator
-against the flawed sample file. The browser interface was exercised in headless Chrome at desktop and
+**Testing.** The classification was checked against an independent calculation, the simulator against hand arithmetic, and
+the CSV validator against the flawed sample file. The browser interface was exercised in headless Chrome at desktop and
 phone widths. The weather and login APIs were tested against local stand-in servers returning the same response format, so
 please confirm both once on your own machine.
 
@@ -206,9 +194,6 @@ please confirm both once on your own machine.
 
 ## Version History
 
-* 0.2
-    * Missing-week handling, worker-days instead of peso costs, fogging effect no longer estimated
-    * Docker image and Render deployment; clearer weather errors; sample standard deviation
 * 0.1
     * Initial release
 
