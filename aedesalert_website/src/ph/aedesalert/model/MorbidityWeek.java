@@ -20,6 +20,20 @@ public final class MorbidityWeek {
         return LocalDate.of(year, 1, 1).with(TemporalAdjusters.firstInMonth(DayOfWeek.SUNDAY)).plusWeeks(week - 1L);
     }
 
+    /**
+     * A running week number that goes up by exactly 1 from one morbidity week to the next, also across
+     * the new year. Two records are consecutive only when their indexes differ by 1; a bigger difference
+     * means weeks are missing in between.
+     */
+    public static long index(int year, int week) {
+        return Math.floorDiv(start(year, week).toEpochDay(), 7);
+    }
+
+    /** How many morbidity weeks a year has (52 or 53). */
+    public static int weeksIn(int year) {
+        return (int) ChronoUnit.WEEKS.between(start(year, 1), start(year + 1, 1));
+    }
+
     /** Returns {year, week} for a calendar date. */
     public static int[] of(LocalDate date) {
         int year = date.getYear();

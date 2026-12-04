@@ -9,6 +9,8 @@ import ph.aedesalert.model.OutbreakStatus;
 /**
  * Alert when cases rise for two weeks in a row while the area is above Normal.
  * That is the DOH Enhanced 4S condition under which fogging in a hotspot is supported.
+ * Rises are only counted across consecutive morbidity weeks (see TrendAnalyzer), so a missing week
+ * can never make two separate increases look like a run.
  */
 public final class RisingTrendRule implements AlertRule {
 

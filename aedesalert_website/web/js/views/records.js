@@ -1,6 +1,7 @@
 // Health worker: manage weekly dengue records (CSV import, manual entry, validation, deletion, export).
 import { api, state, loadLocalities } from '../api.js';
 import { html, show, $, $$, num, dec, STATUS, statusBadge, toast } from '../util.js';
+import { missingNote } from '../charts.js';
 
 const TEMPLATE = 'locality,year,week,cases,source\ncavite,2026,42,415,Municipal Health Office\n';
 
@@ -55,7 +56,7 @@ export async function render(el, ctx, lastResult = null) {
     <section class="panel" aria-labelledby="hist"><div class="actions" style="justify-content:space-between"><h2 id="hist">Recorded weeks</h2>
       ${rows.length ? html`<a class="btn small no-print" href="/api/records/export?locality=${area.id}">Download CSV</a>` : ''}</div>
       ${rows.length ? html`<div class="scroll"><table class="data"><thead><tr><th>Week</th><th class="r">Cases</th><th class="r">Per 100,000</th><th>Status</th><th><span class="sr">Action</span></th></tr></thead><tbody>
-        ${rows.map((r) => html`<tr><td>${r.label}</td><td class="r">${num(r.cases)}</td><td class="r">${dec(r.per100k, 2)}</td><td>${statusBadge(r.status)}</td>
+        ${rows.map((r) => html`<tr><td>${r.label}${missingNote(r)}</td><td class="r">${num(r.cases)}</td><td class="r">${dec(r.per100k, 2)}</td><td>${statusBadge(r.status)}</td>
           <td><button class="btn small danger del" data-y="${r.year}" data-w="${r.week}" aria-label="Delete ${r.label}">Delete</button></td></tr>`)}</tbody></table></div>` : html`<p class="empty">No weeks recorded for this area yet. Import a CSV or add a week above.</p>`}</section>`);
 
   const text = $('#csv-text', el);

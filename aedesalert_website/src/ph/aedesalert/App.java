@@ -35,7 +35,7 @@ public final class App {
         Settings settings = new Settings(data.resolve("settings.properties"));
         RecordService records = new RecordService(data.resolve("dengue_records.csv"), data.resolve("localities.csv"));
         WeatherService weather = new WeatherService(config.get("weather.api.url", "https://api.open-meteo.com/v1/forecast"), settings);
-        OutbreakAnalyzer analyzer = new OutbreakAnalyzer(new StatisticalClassifier(settings));
+        OutbreakAnalyzer analyzer = new OutbreakAnalyzer(new StatisticalClassifier(settings), settings);
 
         AuthProvider provider = config.get("auth.provider", "api").equals("local")
                 ? new LocalAuthProvider(config.get("auth.local.users", "bhw:bhw123:Demo Health Worker"))

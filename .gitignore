@@ -4,6 +4,7 @@
 # Build folders
 bin/
 out/
+out-test/
 build/
 target/
 

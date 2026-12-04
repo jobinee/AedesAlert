@@ -77,12 +77,17 @@ export function caseChart(series) {
       const runs = [];   // a gap (no threshold yet) starts a new run
       let current = null;
       series.forEach((p, i) => {
+        if (p.missingBefore > 0) current = null;   // never draw a level across missing weeks
         if (p[key] == null) { current = null; return; }
         if (!current) { current = []; runs.push(current); }
         current.push(`${cx(i)},${y(p[key])}`);
       });
       return runs.map((pts) => `<polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="round"/>`).join('');
     };
+
+    const gaps = series.map((p, i) => (i > 0 && p.missingBefore > 0
+      ? `<line x1="${m.l + band * i}" x2="${m.l + band * i}" y1="${m.t}" y2="${y(0)}" stroke="${C.axis}" stroke-width="1.5" stroke-dasharray="3 3"/>` : '')).join('');
+    const gapNote = (p) => (p.missingBefore > 0 ? `${p.missingBefore} missing week${p.missingBefore > 1 ? 's' : ''} before this week` : '');
 
     const lastIdx = series.length - 1, last = series[lastIdx];
     const labels = wide && last.alertThreshold != null ? (() => {
@@ -94,12 +99,12 @@ export function caseChart(series) {
 
     const every = Math.ceil(series.length / (width < 520 ? 7 : 13));
     const xlabels = series.map((p, i) => ((lastIdx - i) % every === 0 ? `<text x="${cx(i)}" y="${height - 12}" text-anchor="middle" font-size="12" fill="${C.axis}">${p.week}</text>` : '')).join('');
-    const hits = series.map((p, i) => `<rect class="hit" data-i="${i}" tabindex="0" role="img" aria-label="${esc(`${p.label}: ${p.cases} cases, ${dec(p.per100k, 2)} per 100,000, ${STATUS[p.status].label}`)}" x="${m.l + band * i}" y="${m.t}" width="${band}" height="${h}" fill="transparent"/>`).join('');
+    const hits = series.map((p, i) => `<rect class="hit" data-i="${i}" tabindex="0" role="img" aria-label="${esc(`${p.label}: ${p.cases} cases, ${dec(p.per100k, 2)} per 100,000, ${STATUS[p.status].label}${p.missingBefore > 0 ? `. ${gapNote(p)}` : ''}`)}" x="${m.l + band * i}" y="${m.t}" width="${band}" height="${h}" fill="transparent"/>`).join('');
 
-    const tips = series.map((p) => html`<strong>${p.label}</strong><br>${num(p.cases)} cases, ${dec(p.per100k, 2)} per 100,000<br>About 1 in ${num(p.oneIn)} people<br>${STATUS[p.status].shape} ${STATUS[p.status].label}${p.alertThreshold != null ? html`<br><span class="muted">Alert from ${dec(p.alertThreshold, 2)}, Epidemic from ${dec(p.epidemicThreshold, 2)}</span>` : ''}`);
+    const tips = series.map((p) => html`<strong>${p.label}</strong><br>${num(p.cases)} cases, ${dec(p.per100k, 2)} per 100,000<br>About 1 in ${num(p.oneIn)} people<br>${STATUS[p.status].shape} ${STATUS[p.status].label}${p.alertThreshold != null ? html`<br><span class="muted">Alert from ${dec(p.alertThreshold, 2)}, Epidemic from ${dec(p.epidemicThreshold, 2)} (${p.baselineUsed} of ${p.baselineWindow} weeks)</span>` : ''}${p.missingBefore > 0 ? html`<br><strong>${gapNote(p)}</strong>` : ''}`);
 
     const svg = `<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="Weekly dengue cases per 100,000 residents">
-      ${grid}${bars}${line('alertThreshold', C.alert)}${line('epidemicThreshold', C.epidemic)}${marks}${labels}${xlabels}${hits}</svg>`;
+      ${grid}${gaps}${bars}${line('alertThreshold', C.alert)}${line('epidemicThreshold', C.epidemic)}${marks}${labels}${xlabels}${hits}</svg>`;
     return { svg, tips };
   };
 }
@@ -109,11 +114,16 @@ export const caseLegend = html`<ul class="legend" aria-label="Chart key">
   <li><span class="key key-line" style="--c:${C.alert}"></span>Alert level</li>
   <li><span class="key key-line" style="--c:${C.epidemic}"></span>Epidemic level</li>
   <li><span class="key-shape" style="color:${C.alert}" aria-hidden="true">▲</span>Alert week</li>
-  <li><span class="key-shape" style="color:${C.epidemic}" aria-hidden="true">◆</span>Epidemic week</li></ul>`;
+  <li><span class="key-shape" style="color:${C.epidemic}" aria-hidden="true">◆</span>Epidemic week</li>
+  <li><span aria-hidden="true" style="display:inline-block;height:14px;border-left:2px dashed ${C.axis};margin-right:.45rem;vertical-align:middle"></span>Missing weeks</li></ul>`;
+
+/** A short line under a week's label when weeks before it have no record. */
+export const missingNote = (p) => (p.missingBefore > 0
+  ? html`<div class="small muted">${p.missingBefore} missing week${p.missingBefore > 1 ? 's' : ''} before this</div>` : '');
 
 export function caseTable(series) {
   return html`<table class="data"><thead><tr><th>Week</th><th class="r">Cases</th><th class="r">Per 100,000</th><th>Status</th></tr></thead><tbody>
-    ${[...series].reverse().map((p) => html`<tr><td>${p.label}</td><td class="r">${num(p.cases)}</td><td class="r">${dec(p.per100k, 2)}</td><td>${STATUS[p.status].shape} ${STATUS[p.status].label}</td></tr>`)}</tbody></table>`;
+    ${[...series].reverse().map((p) => html`<tr><td>${p.label}${missingNote(p)}</td><td class="r">${num(p.cases)}</td><td class="r">${dec(p.per100k, 2)}</td><td>${STATUS[p.status].shape} ${STATUS[p.status].label}</td></tr>`)}</tbody></table>`;
 }
 
 // ------------------------------------------------------------------ scenario: expected weekly cases with and without measures
@@ -152,11 +162,12 @@ export const scenarioLegend = html`<ul class="legend" aria-label="Chart key">
 
 export function ruler(latest, rules) {
   if (latest.alertThreshold == null)
-    return html`<p class="ruler-note">There are not enough earlier weeks yet (${rules.minBaselineWeeks} needed) to set Alert and Epidemic levels for this area, so it is shown as Normal.</p>`;
+    return html`<p class="ruler-note">Only ${latest.baselineUsed} of the previous ${latest.baselineWindow} weeks have records, and ${rules.minBaselineWeeks} are needed to set Alert and Epidemic levels, so this area is shown as Normal. Missing weeks are left out, not counted as zero.</p>`;
   const a = latest.alertThreshold, e = latest.epidemicThreshold, r = latest.per100k;
   const max = Math.max(e * 1.45, r * 1.12), p = (v) => Math.min(100, (v / max) * 100);
   return html`<div class="ruler" role="img" aria-label="${`Now ${dec(r, 1)} per 100,000. Alert from ${dec(a, 1)}, Epidemic from ${dec(e, 1)}.`}">
     <div class="ruler-bar"><span class="z-normal" style="width:${p(a)}%"></span><span class="z-alert" style="width:${p(e) - p(a)}%"></span><span class="z-epidemic" style="width:${100 - p(e)}%"></span>
       <span class="ruler-pin" style="left:${Math.min(Math.max(p(r), 1.5), 98.5)}%"><b>${dec(r, 1)}</b></span></div>
-    <div class="ruler-scale"><span style="left:${p(a)}%">Alert from ${dec(a, 1)}</span><span style="left:${p(e)}%">Epidemic from ${dec(e, 1)}</span></div></div>`;
+    <div class="ruler-scale"><span style="left:${p(a)}%">Alert from ${dec(a, 1)}</span><span style="left:${p(e)}%">Epidemic from ${dec(e, 1)}</span></div></div>
+    <p class="ruler-note">Levels based on ${latest.baselineUsed} recorded week${latest.baselineUsed === 1 ? '' : 's'} out of the previous ${latest.baselineWindow}.${latest.complete ? '' : ' Some of those weeks have no record; they are left out, not counted as zero.'}</p>`;
 }

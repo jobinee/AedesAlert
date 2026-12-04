@@ -10,7 +10,7 @@ const FIELDS = [
     ['alertSd', 'Alert level (standard deviations above the recent average)', 0.5, 5, 0.1, 'Lower values raise alerts sooner but more often.'],
     ['epidemicSd', 'Epidemic level (standard deviations above the recent average)', 1, 8, 0.1, 'Must be higher than the Alert level.'],
     ['baselineWeeks', 'Weeks of history used as the usual range', 4, 52, 1, 'DOH-style comparisons often use the weeks just before the current one.'],
-    ['minBaselineWeeks', 'Weeks of history needed before levels are set', 3, 52, 1, 'Until then an area stays at Normal.'],
+    ['minBaselineWeeks', 'Recorded weeks needed in that window before levels are set', 3, 52, 1, 'Weeks with no record are left out, not counted as zero. Until enough are recorded, an area stays at Normal.'],
     ['minCases', 'Fewest weekly cases that can trigger Alert or Epidemic', 0, 100, 1, 'Stops very small counts from raising alarms.'],
   ]],
   ['Weather risk', [

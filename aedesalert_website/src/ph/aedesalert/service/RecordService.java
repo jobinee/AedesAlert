@@ -121,6 +121,8 @@ public final class RecordService {
                 if (loc == null) throw new IllegalArgumentException("Unknown locality '" + raw.locality() + "'. Add it on the Records page first.");
                 WeeklyRecord rec = new WeeklyRecord(loc.getId(), whole(raw.year(), "year"), whole(raw.week(), "week"), whole(raw.cases(), "cases"),
                         raw.source().isEmpty() ? "Barangay health worker" : raw.source());
+                if (rec.getWeek() > MorbidityWeek.weeksIn(rec.getYear()))
+                    throw new IllegalArgumentException(rec.getYear() + " has only " + MorbidityWeek.weeksIn(rec.getYear()) + " morbidity weeks.");
                 if (MorbidityWeek.start(rec.getYear(), rec.getWeek()).isAfter(today)) throw new IllegalArgumentException("That week has not started yet.");
                 if (rec.getCases() > loc.getPopulation()) throw new IllegalArgumentException("Cases cannot exceed the population of " + loc.getName() + ".");
                 Integer firstLine = seen.putIfAbsent(rec.key(), raw.line());
@@ -159,14 +161,18 @@ public final class RecordService {
             issues.add(new Issue(line, "WARNING", "Unusual jump: " + rec.getCases() + " cases after " + prev.getCases() + " the previous recorded week. Please double-check."));
     }
 
-    /** Lists weeks that are missing between recorded weeks. */
+    /**
+     * Lists weeks that are missing between recorded weeks. Missing weeks are left out of the analysis,
+     * never counted as zero, so a week with no cases should be entered as 0.
+     */
     public synchronized List<String> dataQuality(String localityId) {
         List<String> warnings = new ArrayList<>();
         WeeklyRecord prev = null;
         for (WeeklyRecord r : history(localityId)) {
             if (prev != null) {
                 long gap = ChronoUnit.WEEKS.between(MorbidityWeek.start(prev.getYear(), prev.getWeek()), MorbidityWeek.start(r.getYear(), r.getWeek())) - 1;
-                if (gap > 0) warnings.add(gap + " missing week(s) between " + MorbidityWeek.label(prev.getYear(), prev.getWeek()) + " and " + MorbidityWeek.label(r.getYear(), r.getWeek()) + ".");
+                if (gap > 0) warnings.add(gap + " missing week(s) between " + MorbidityWeek.label(prev.getYear(), prev.getWeek()) + " and " + MorbidityWeek.label(r.getYear(), r.getWeek())
+                        + ". These weeks are left out of the analysis. If a week had no cases, enter 0 for it.");
             }
             prev = r;
         }

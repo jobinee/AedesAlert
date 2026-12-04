@@ -18,10 +18,13 @@ export async function render(el) {
     return;
   }
   const s = STATUS[latest.status], t = d.trend;
-  const trendText = t.direction === 'RISING' ? (t.consecutiveRises > 1 ? `Rising for ${t.consecutiveRises} weeks` : 'Rising') : t.direction === 'FALLING' ? 'Falling' : 'Steady';
+  const trendText = t.direction === 'RISING' ? (t.consecutiveRises > 1 ? `Rising for ${t.consecutiveRises} weeks` : 'Rising')
+    : t.direction === 'FALLING' ? 'Falling' : t.direction === 'UNKNOWN' ? 'Not enough consecutive weeks' : 'Steady';
+  const gapsNow = t.missingRecentWeeks > 0 || !latest.complete;
 
   show(el, html`
     ${d.weeksBehind >= 2 ? html`<div class="notice warn"><p><strong>These figures may be out of date.</strong> The newest record is ${latest.label}, and the current week is ${d.currentWeek}. Health workers can add newer counts under Dengue records.</p></div>` : ''}
+    ${gapsNow ? html`<div class="notice warn"><p><strong>Some recent weeks have no record.</strong> ${t.missingRecentWeeks > 0 ? `${t.missingRecentWeeks} of the last 6 morbidity weeks are missing. ` : ''}Missing weeks are left out of the calculations, never counted as zero, and changes are only compared between consecutive weeks. The status below uses ${latest.baselineUsed} of the previous ${latest.baselineWindow} weeks.</p></div>` : ''}
     <section class="hero s-${s.css}" aria-labelledby="hero-title">
       <div class="hero-top"><span>${area.name}, ${latest.label}</span>${statusBadge(latest.status)}</div>
       <h1 id="hero-title">${area.name} is at ${s.label} level</h1>
@@ -30,12 +33,12 @@ export async function render(el) {
       <dl class="facts">
         <div><dt>Cases reported</dt><dd>${num(latest.cases)}</dd></div>
         <div><dt>Cases per 100,000 residents</dt><dd>${dec(latest.per100k, 2)}<small>About 1 in ${num(latest.oneIn)} people</small></dd></div>
-        <div><dt>Change from last week</dt><dd>${t.weekChangePct > 0 ? '+' : ''}${dec(t.weekChangePct, 1)}%</dd></div>
+        <div><dt>Change from last week</dt><dd>${t.weekChangePct == null ? html`Not available<small>The previous week has no record</small>` : `${t.weekChangePct > 0 ? '+' : ''}${dec(t.weekChangePct, 1)}%`}</dd></div>
         <div><dt>Direction</dt><dd>${trendText}</dd></div>
       </dl>
       <details class="how"><summary>How this status was worked out</summary>
         <p><strong>Step 1, the ratio.</strong> ${num(latest.cases)} cases divided by ${num(area.population)} residents, times 100,000, gives ${dec(latest.per100k, 2)} cases per 100,000. Using a ratio lets areas of different sizes be compared fairly.</p>
-        <p><strong>Step 2, the comparison.</strong> The ratio is compared with the same area's average over the previous ${d.rules.baselineWeeks} weeks. Alert starts ${d.rules.alertSd} standard deviations above that average and Epidemic starts ${d.rules.epidemicSd}. An area with fewer than ${d.rules.minCases} cases in a week stays at Normal because very small counts swing widely.</p>
+        <p><strong>Step 2, the comparison.</strong> The ratio is compared with the same area's average over the previous ${d.rules.baselineWeeks} morbidity weeks. Weeks with no record are left out, not counted as zero; this week's levels use ${latest.baselineUsed} recorded weeks. Alert starts ${d.rules.alertSd} standard deviations above that average and Epidemic starts ${d.rules.epidemicSd}. An area with fewer than ${d.rules.minCases} cases in a week stays at Normal because very small counts swing widely.</p>
         <p class="muted">Health workers can change these levels under Thresholds and settings.</p></details>
     </section>
 
