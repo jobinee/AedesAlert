@@ -58,12 +58,16 @@ public final class App {
         var timer = Executors.newSingleThreadScheduledExecutor(r -> { Thread t = new Thread(r, "alert-check"); t.setDaemon(true); return t; });
         timer.scheduleWithFixedDelay(alerts::evaluateAll, 10, 30 * 60, TimeUnit.SECONDS);
 
-        int port = config.getInt("server.port", 8080);
-        HttpServer server = HttpServer.create(new InetSocketAddress(config.get("server.host", "127.0.0.1"), port), 0);
+        // Hosting services (Render, Railway, Docker) say which port to use in the PORT environment variable and
+        // need the server to accept outside connections (0.0.0.0). On your own computer, config.properties is used.
+        String envPort = System.getenv("PORT");
+        int port = envPort != null && envPort.matches("\\d+") ? Integer.parseInt(envPort) : config.getInt("server.port", 8080);
+        String host = System.getenv().getOrDefault("HOST", envPort != null ? "0.0.0.0" : config.get("server.host", "127.0.0.1"));
+        HttpServer server = HttpServer.create(new InetSocketAddress(host, port), 0);
         server.createContext("/", router);
         server.setExecutor(Executors.newFixedThreadPool(8));
         server.start();
-        System.out.println("AedesAlert is running at http://localhost:" + port + "  (login source: " + config.get("auth.provider", "api") + ")");
+        System.out.println("AedesAlert is running at http://localhost:" + port + " (listening on " + host + ", login source: " + config.get("auth.provider", "api") + ")");
     }
 
     /**
