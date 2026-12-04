@@ -34,6 +34,15 @@ public final class MorbidityWeek {
         return (int) ChronoUnit.WEEKS.between(start(year, 1), start(year + 1, 1));
     }
 
+    /**
+     * How many morbidity weeks old a week is compared with {@code today}: 0 means it is the current or the
+     * previous week (the newest week a health office can have finished reporting).
+     */
+    public static long weeksBehind(int year, int week, LocalDate today) {
+        int[] now = of(today);
+        return Math.max(0, index(now[0], now[1]) - index(year, week) - 1);
+    }
+
     /** Returns {year, week} for a calendar date. */
     public static int[] of(LocalDate date) {
         int year = date.getYear();
