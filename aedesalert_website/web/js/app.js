@@ -88,7 +88,7 @@ function refreshShell() { drawHeader(); drawNav(location.hash.slice(1) || '/'); 
 
 function drawFooter() {
   show($('#footer'), html`<div class="wrap"><p>AedesAlert supports barangay health workers and residents. It does not replace medical advice. If someone has dengue warning signs, go to the nearest health facility right away.</p>
-    <p>Population: PSA 2020 Census of Population and Housing. Case counts: Department of Health (DOH) morbidity weeks, or records entered by health workers. Weather: Open-Meteo. Prevention guidance: DOH and WHO.</p></div>`);
+    <p>Population: PSA 2024 Census of Population and Housing. Case counts: Department of Health (DOH) morbidity weeks, or records entered by health workers. Weather: Open-Meteo. Prevention guidance: DOH and WHO.</p></div>`);
 }
 
 async function start() {

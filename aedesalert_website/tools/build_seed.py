@@ -44,7 +44,7 @@ LUCENA_SHARE = 320 / 14_003             # Lucena City share of the region (DOH-C
 # Latest provincial breakdown published by DOH-CHD IV-A (cases as of 17 Aug 2024)
 PROVINCE_CASES_2024 = {"rizal": 4_323, "quezon": 2_880, "cavite": 2_878, "laguna": 2_435, "batangas": 1_167}
 
-# PSA 2020 Census of Population and Housing (Quezon excludes Lucena City, matching DOH reporting units)
+# PSA Census of Population
 LOCALITIES = [
     # id,        name,                          level,    population, lat,     lon
     ("cavite",   "Cavite",                      "Province", 4_344_829, 14.2822, 120.8672),
