@@ -73,7 +73,10 @@ public final class Api {
 
     private Locality locality(Ctx c) {
         String id = c.query("locality", "");
-        return id.isBlank() ? records.localities().get(0) : records.locality(id);
+        if (!id.isBlank()) return records.locality(id);
+        List<Locality> all = records.localities();
+        if (all.isEmpty()) throw ApiException.notFound("No areas have been set up yet. Add at least one row to data/localities.csv, then restart the server.");
+        return all.get(0);
     }
 
     private Analysis analysis(Locality l) { return analyzer.analyze(l, records.history(l.getId())); }
@@ -155,9 +158,7 @@ public final class Api {
 
     /** How many morbidity weeks old the newest record is (0 means this week or last week). */
     private static long weeksBehind(WeekPoint latest) {
-        if (latest == null) return 0;
-        int[] now = MorbidityWeek.of(LocalDate.now(MANILA));
-        return Math.max(0, ChronoUnit.WEEKS.between(MorbidityWeek.start(latest.year(), latest.week()), MorbidityWeek.start(now[0], now[1])) - 1);
+        return latest == null ? 0 : MorbidityWeek.weeksBehind(latest.year(), latest.week(), LocalDate.now(MANILA));
     }
 
     private static String currentWeekLabel() {
