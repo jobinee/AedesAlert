@@ -1,7 +1,7 @@
 // Page shell: header, navigation, hash routing and the area picker. Each screen lives in js/views/.
 import { api, state, chooseLocality, loadLocalities } from './api.js';
 import { html, show, $, toast } from './util.js';
-import { startAlerts, resetAlerts, isSoundOn, setSound } from './alerts.js';
+import { startAlerts, resetAlerts } from './alerts.js';
 import * as dashboard from './views/dashboard.js';
 import * as prevention from './views/prevention.js';
 import * as advisories from './views/advisories.js';
@@ -33,11 +33,9 @@ function drawHeader() {
     <div class="controls no-print">
       <label for="area">Area</label>
       <select id="area">${state.localities.map((l) => html`<option value="${l.id}" ${l.id === state.locality ? 'selected' : ''}>${l.name}</option>`)}</select>
-      <button class="btn" id="sound" aria-pressed="${isSoundOn()}" title="Turn alert sound on or off">Sound ${isSoundOn() ? 'on' : 'off'}</button>
       ${u.authorized ? '' : html`<a class="btn" href="#/login">Health worker login</a>`}
     </div></div>`);
   $('#area').addEventListener('change', (e) => { chooseLocality(e.target.value); document.dispatchEvent(new Event('area-changed')); });
-  $('#sound').addEventListener('click', () => { setSound(!isSoundOn()); drawHeader(); $('#sound').focus(); });
 }
 
 function drawNav(path) {
@@ -88,7 +86,7 @@ function refreshShell() { drawHeader(); drawNav(location.hash.slice(1) || '/'); 
 
 function drawFooter() {
   show($('#footer'), html`<div class="wrap"><p>AedesAlert supports barangay health workers and residents. It does not replace medical advice. If someone has dengue warning signs, go to the nearest health facility right away.</p>
-    <p>Population: PSA 2024 Census of Population and Housing. Case counts: Department of Health (DOH) morbidity weeks, or records entered by health workers. Weather: Open-Meteo. Prevention guidance: DOH and WHO.</p></div>`);
+    <p>Population: PSA 2020 Census of Population and Housing. Case counts: Department of Health (DOH) morbidity weeks, or records entered by health workers. Weather: Open-Meteo. Prevention guidance: DOH and WHO.</p></div>`);
 }
 
 async function start() {

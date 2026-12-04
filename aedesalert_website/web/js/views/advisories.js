@@ -10,7 +10,7 @@ export async function render(el) {
   const name = (id) => state.localities.find((l) => l.id === id)?.name || 'All areas';
 
   show(el, html`
-    <div class="page-head"><h1>Advisories</h1><p>Announcements from your barangay health workers for ${name(state.locality)}. New ones also appear as a pop-up with a sound.</p></div>
+    <div class="page-head"><h1>Advisories</h1><p>Announcements from your barangay health workers for ${name(state.locality)}. New ones also appear as a pop-up.</p></div>
     ${worker ? html`
     <div class="grid">
       <section class="panel" aria-labelledby="pub"><h2 id="pub">Publish an advisory</h2>

@@ -34,7 +34,7 @@ export async function render(el) {
         <section class="panel"><h2>How levels are set</h2>
           <p>For each week AedesAlert divides cases by population to get cases per 100,000 residents. It then averages that ratio over the previous ${s.baselineWeeks} weeks for the same area and measures how much it normally varies (the standard deviation).</p>
           <p>${statusBadge('ALERT')} starts at the average plus ${s.alertSd} standard deviations. ${statusBadge('EPIDEMIC')} starts at the average plus ${s.epidemicSd}. Everything below is ${statusBadge('NORMAL')}.</p></section>
-        <section class="panel"><h2>Test the pop-up</h2><p>Check that the pop-up and sound work on this device before an emergency.</p>
+        <section class="panel"><h2>Test the pop-up</h2><p>Check that the pop-up works on this device before an emergency.</p>
           <button class="btn" id="test">Send a test alert</button></section></div>
     </div>`);
 
