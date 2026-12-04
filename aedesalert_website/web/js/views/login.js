@@ -14,7 +14,7 @@ export async function render(el, { go, refreshShell }) {
           <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
           <div class="actions"><button class="btn primary" type="submit">Log in</button><a class="btn quiet" href="#/">Continue as resident</a></div>
           <p class="notice bad" id="login-error" role="alert" hidden></p></form></section>
-      <aside class="panel"><h2>Demo account</h2><p>This copy checks logins against the DummyJSON test API. Use username <strong>emilys</strong> with password <strong>emilyspass</strong>.</p>
+      <aside class="panel"><h2>Demo account</h2><p>This copy checks logins against the DummyJSON test API.</p>
         <p class="small muted">Only accounts listed in <code>auth.allowed</code> in <code>config.properties</code> may act as health workers.</p></aside>
     </div>`);
 
