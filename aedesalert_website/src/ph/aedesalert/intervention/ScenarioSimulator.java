@@ -16,16 +16,18 @@ import ph.aedesalert.intervention.Intervention.Variant;
  *   e(w)         = reduction at full coverage x timing(w) x coverage
  *
  * The same run is repeated with the low, expected and high end of each published range.
+ * Resources are reported as worker-days only; peso costs are not modelled (see {@link Intervention}).
  */
 public final class ScenarioSimulator {
 
     public record Pick(String id, double coverage) {}
     public record Totals(double averted, double projected, double reductionPct) {}
-    public record Line(String id, String name, double coverage, int rounds, double workerDays, double cost, String caution) {}
-    public record Strategy(String name, double averted, double reductionPct, double workerDays, double cost, double costPerCaseAverted) {}
+    public record Line(String id, String name, boolean estimated, double coverage, int rounds, double workerDays, String caution) {}
+    /** {@code estimated} is false when none of the measures has an estimated effect on cases. */
+    public record Strategy(String name, boolean estimated, double averted, double reductionPct, double workerDays, double workerDaysPerCaseAverted) {}
     public record Result(int horizon, double[] baseline, double[] projected, double baselineTotal,
                          Totals low, Totals expected, Totals high, List<Line> lines,
-                         double workerDays, double cost, double costPerCaseAverted, List<Strategy> strategies, List<String> notes) {}
+                         double workerDays, double workerDaysPerCaseAverted, List<Strategy> strategies, List<String> notes) {}
 
     private final Map<String, Intervention> catalog = new LinkedHashMap<>();
 
@@ -43,15 +45,14 @@ public final class ScenarioSimulator {
 
         List<Line> lines = new ArrayList<>();
         List<String> notes = new ArrayList<>();
-        double workerDays = 0, cost = 0;
+        double workerDays = 0;
         for (Pick p : picks) {
             Intervention iv = find(p.id());
-            Resources r = resources(iv, p.coverage(), s, horizon);
-            workerDays += r.workerDays;
-            cost += r.cost;
+            double days = workerDays(iv, p.coverage(), s, horizon);
+            workerDays += days;
             String caution = iv.caution(s);
             if (caution != null) notes.add(iv.getName() + ": " + caution);
-            lines.add(new Line(iv.getId(), iv.getName(), p.coverage(), iv.rounds(horizon), round(r.workerDays), round(r.cost), caution));
+            lines.add(new Line(iv.getId(), iv.getName(), iv.isEstimated(), p.coverage(), iv.rounds(horizon), round(days), caution));
         }
         if (picks.size() > 1) notes.add("Measures are assumed to work independently. Where they target the same breeding sites the real combined gain will be smaller.");
 
@@ -60,21 +61,24 @@ public final class ScenarioSimulator {
         for (Intervention iv : catalog.values()) strategies.add(strategy(iv.getName() + " alone", s, List.of(new Pick(iv.getId(), referenceCoverage)), horizon));
 
         return new Result(horizon, round(s.baseline(), horizon), round(expectedWeekly, horizon), round(baselineTotal),
-                round(low), round(expected), round(high), lines, round(workerDays), round(cost),
-                expected.averted() > 0.5 ? round(cost / expected.averted()) : 0, strategies, notes);
+                round(low), round(expected), round(high), lines, round(workerDays),
+                perCase(workerDays, expected.averted()), strategies, notes);
     }
+
+    /** Worker-days per case prevented, or 0 when (almost) nothing is prevented. */
+    private static double perCase(double workerDays, double averted) { return averted > 0.5 ? round(workerDays / averted) : 0; }
 
     private Strategy strategy(String name, Situation s, List<Pick> picks, int horizon) {
         double baselineTotal = sum(s.baseline(), horizon);
         Totals t = totals(baselineTotal, weekly(s, picks, horizon, Variant.EXPECTED));
-        double workerDays = 0, cost = 0;
+        double workerDays = 0;
+        boolean estimated = false;
         for (Pick p : picks) {
-            Resources r = resources(find(p.id()), p.coverage(), s, horizon);
-            workerDays += r.workerDays;
-            cost += r.cost;
+            Intervention iv = find(p.id());
+            workerDays += workerDays(iv, p.coverage(), s, horizon);
+            estimated |= iv.isEstimated();
         }
-        return new Strategy(name, round(t.averted()), round(t.reductionPct()), round(workerDays), round(cost),
-                t.averted() > 0.5 ? round(cost / t.averted()) : 0);
+        return new Strategy(name, estimated, round(t.averted()), round(t.reductionPct()), round(workerDays), perCase(workerDays, t.averted()));
     }
 
     private double[] weekly(Situation s, List<Pick> picks, int horizon, Variant variant) {
@@ -93,11 +97,10 @@ public final class ScenarioSimulator {
         return new Totals(averted, after, baselineTotal > 0 ? averted / baselineTotal * 100 : 0);
     }
 
-    private record Resources(double workerDays, double cost) {}
-
-    private Resources resources(Intervention iv, double coverage, Situation s, int horizon) {
-        double houses = s.households() * Math.max(0, Math.min(1, coverage)) * iv.rounds(horizon);
-        return new Resources(houses * iv.getWorkerDaysPerHousehold(), houses * iv.getCostPerHousehold());
+    /** Household visits over the period (households x coverage x rounds) times the worker-days each visit takes. */
+    private double workerDays(Intervention iv, double coverage, Situation s, int horizon) {
+        double visits = s.households() * Math.max(0, Math.min(1, coverage)) * iv.rounds(horizon);
+        return visits * iv.getWorkerDaysPerHousehold();
     }
 
     private Intervention find(String id) {

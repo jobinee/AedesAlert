@@ -18,11 +18,6 @@ export const $$ = (selector, root = document) => [...root.querySelectorAll(selec
 
 export const num = (n) => (n == null ? 'n/a' : Number(n).toLocaleString('en-PH'));
 export const dec = (n, places = 1) => (n == null ? 'n/a' : Number(n).toLocaleString('en-PH', { minimumFractionDigits: places, maximumFractionDigits: places }));
-export function peso(n) {
-  if (n >= 1e9) return '₱' + dec(n / 1e9, 2) + ' billion';
-  if (n >= 1e6) return '₱' + dec(n / 1e6, 1) + ' million';
-  return '₱' + num(Math.round(n));
-}
 export const when = (iso) => new Date(iso).toLocaleString('en-PH', { dateStyle: 'medium', timeStyle: 'short' });
 
 /** Status words, shapes and CSS names. The shape keeps meaning when colour is not visible. */

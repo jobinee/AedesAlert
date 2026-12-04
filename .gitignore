@@ -19,3 +19,8 @@ target/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# AedesAlert runtime files (created by the server, not source)
+aedesalert_website/data/alerts.json
+aedesalert_website/data/scenarios.json
+aedesalert_website/data/settings.properties

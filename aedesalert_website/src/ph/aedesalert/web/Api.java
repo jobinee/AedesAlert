@@ -278,7 +278,7 @@ public final class Api {
             Map<String, Object> summary = Json.obj("status", run.get("statusLabel"), "baselineTotal", result.baselineTotal(),
                     "averted", result.expected().averted(), "reductionPct", result.expected().reductionPct(),
                     "avertedLow", result.low().averted(), "avertedHigh", result.high().averted(),
-                    "workerDays", result.workerDays(), "cost", result.cost(), "costPerCaseAverted", result.costPerCaseAverted());
+                                        "workerDays", result.workerDays(), "workerDaysPerCaseAverted", result.workerDaysPerCaseAverted());
             List<Object> stored = new ArrayList<>();
             for (Pick p : picks) stored.add(Json.obj("id", p.id(), "coverage", p.coverage()));
             OffsetDateTime now = OffsetDateTime.now(MANILA);

@@ -17,7 +17,7 @@ const FIELDS = [
     ['rainModerateMm', 'Rain in 7 days counted as moderate (mm)', 1, 500, 1, 'Heavy rain leaves containers and puddles that breed mosquitoes.'],
     ['rainHighMm', 'Rain in 7 days counted as heavy (mm)', 2, 500, 1, 'Must be higher than the moderate level.'],
   ]],
-  ['Planning', [['householdSize', 'Average people per household', 1, 10, 0.1, 'Used to turn population into households for scenario costs.']]],
+  ['Planning', [['householdSize', 'Average people per household', 1, 10, 0.1, 'Used to turn population into households for scenario worker-days.']]],
 ];
 
 export async function render(el) {

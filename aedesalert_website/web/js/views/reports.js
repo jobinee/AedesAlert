@@ -1,6 +1,6 @@
 // Health worker: a printable situation report (trends, history, alerts, weather, scenarios). Print to PDF from the browser.
 import { api, state } from '../api.js';
-import { html, show, $, num, dec, peso, when, statusBadge, levelBadge, STATUS } from '../util.js';
+import { html, show, $, num, dec, when, statusBadge, levelBadge, STATUS } from '../util.js';
 import { mount, caseChart, caseLegend, caseTable } from '../charts.js';
 
 export async function render(el) {
@@ -36,9 +36,9 @@ export async function render(el) {
       <p>${Object.entries(r.communityReports).map(([k, v]) => `${v} ${{ PENDING: 'waiting', VERIFIED: 'verified', RESOLVED: 'resolved', REJECTED: 'rejected' }[k]}`).join(', ')}.</p>
 
       <h2>Scenario comparison</h2>
-      ${r.scenarios.length ? html`<table class="data"><thead><tr><th>Scenario</th><th>Period</th><th class="r">Cases prevented (range)</th><th class="r">Reduction</th><th class="r">Worker-days</th><th class="r">Cost</th></tr></thead><tbody>
-        ${r.scenarios.map((s) => html`<tr><td>${s.name}</td><td>${s.horizon} weeks</td><td class="r">${num(Math.round(s.summary.averted))} (${num(Math.round(s.summary.avertedLow))} to ${num(Math.round(s.summary.avertedHigh))})</td><td class="r">${dec(s.summary.reductionPct, 1)}%</td><td class="r">${num(Math.round(s.summary.workerDays))}</td><td class="r">${peso(s.summary.cost)}</td></tr>`)}</tbody></table>
-        <p class="small muted">Costs use placeholder unit costs and effects come from published studies. They are planning estimates, not forecasts.</p>` : html`<p class="muted">No scenarios have been saved for this area. Build and save one under Response scenarios.</p>`}
+      ${r.scenarios.length ? html`<table class="data"><thead><tr><th>Scenario</th><th>Period</th><th class="r">Cases prevented (range)</th><th class="r">Reduction</th><th class="r">Worker-days</th></tr></thead><tbody>
+        ${r.scenarios.map((s) => html`<tr><td>${s.name}</td><td>${s.horizon} weeks</td><td class="r">${num(Math.round(s.summary.averted))} (${num(Math.round(s.summary.avertedLow))} to ${num(Math.round(s.summary.avertedHigh))})</td><td class="r">${dec(s.summary.reductionPct, 1)}%</td><td class="r">${num(Math.round(s.summary.workerDays))}</td></tr>`)}</tbody></table>
+        <p class="small muted">Worker-days use planning placeholders and effects come from published studies. They are planning estimates, not forecasts.</p>` : html`<p class="muted">No scenarios have been saved for this area. Build and save one under Response scenarios.</p>`}
 
       <h2>Advisories published</h2>
       ${r.advisories.length ? html`<ul>${r.advisories.map((a) => html`<li><strong>${a.title}</strong> (${when(a.time)}). ${a.message}</li>`)}</ul>` : html`<p class="muted">None.</p>`}
