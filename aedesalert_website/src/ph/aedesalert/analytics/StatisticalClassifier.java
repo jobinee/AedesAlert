@@ -33,7 +33,8 @@ public final class StatisticalClassifier implements OutbreakClassifier {
         for (int i = index - 1; i >= 0 && weeks[i] >= windowStart; i--) {
             if (weeks[i] < current) var += (rates[i] - mean) * (rates[i] - mean);
         }
-        double sd = Math.sqrt(var / n);
+        // Sample standard deviation (divide by n - 1): the recorded weeks are a sample of the area's usual weeks.
+        double sd = Math.sqrt(var / (n - 1));
         // Counts vary at least as much as a Poisson process, so never let a flat baseline produce a zero spread.
         double poissonSd = Math.sqrt(mean * population / 100_000.0) * 100_000.0 / population;
         sd = Math.max(sd, poissonSd);

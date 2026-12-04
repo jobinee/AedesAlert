@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -193,8 +194,12 @@ public final class RecordService {
         return sb.toString();
     }
 
+    /** Writes a temporary file first and then swaps it in, so a crash mid-save cannot leave a half-written file. */
     private static void write(Path file, CharSequence text) {
-        try { Files.writeString(file, text, StandardCharsets.UTF_8); }
-        catch (IOException e) { throw new IllegalStateException("Could not write " + file, e); }
+        try {
+            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+            Files.writeString(tmp, text, StandardCharsets.UTF_8);
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) { throw new IllegalStateException("Could not write " + file, e); }
     }
 }

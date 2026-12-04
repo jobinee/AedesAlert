@@ -6,6 +6,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Map;
 import java.util.Properties;
 
@@ -72,7 +73,11 @@ public final class Settings {
         p.setProperty("rainModerateMm", String.valueOf(rainModerateMm));
         p.setProperty("rainHighMm", String.valueOf(rainHighMm));
         p.setProperty("householdSize", String.valueOf(householdSize));
-        try (Writer w = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) { p.store(w, "AedesAlert thresholds"); }
-        catch (IOException e) { throw new IllegalStateException("Could not save settings", e); }
+        // Write a temporary file first and then swap it in, so a crash mid-save cannot corrupt the settings.
+        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
+        try {
+            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) { p.store(w, "AedesAlert thresholds"); }
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) { throw new IllegalStateException("Could not save settings", e); }
     }
 }
